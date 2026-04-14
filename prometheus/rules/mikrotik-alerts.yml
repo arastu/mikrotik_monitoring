@@ -1,0 +1,137 @@
+groups:
+  - name: mikrotik-router
+    rules:
+      - alert: MikroTikCollectorDown
+        expr: up{job="telegraf"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Telegraf collector is down
+          description: Prometheus cannot scrape the Telegraf metrics endpoint.
+
+      - alert: MikroTikRestEndpointDown
+        expr: mikrotik_rest_endpoint_up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: MikroTik REST endpoint {{ $labels.endpoint }} failed
+          description: REST collection failed for endpoint {{ $labels.endpoint }}.
+
+      - alert: MikroTikHighCPU
+        expr: mikrotik_system_cpu_load_percent > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Router CPU is high
+          description: CPU load stayed above 85% for 10 minutes.
+
+      - alert: MikroTikLowMemory
+        expr: (1 - (mikrotik_system_free_memory_bytes / mikrotik_system_total_memory_bytes)) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Router memory usage is high
+          description: Memory usage stayed above 90% for 10 minutes.
+
+      - alert: MikroTikLowDisk
+        expr: (1 - (mikrotik_system_free_disk_bytes / mikrotik_system_total_disk_bytes)) * 100 > 90
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Router disk usage is high
+          description: Disk usage stayed above 90% for 15 minutes.
+
+      - alert: MikroTikHighTemperature
+        expr: mikrotik_health_sensor_value{sensor=~"cpu-temperature|temperature|board-temperature.*"} > 75
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Router temperature high on {{ $labels.sensor }}
+          description: '{{ $labels.sensor }} = {{ $value }}°C for 5 minutes.'
+
+      - alert: MikroTikHighPacketLoss
+        expr: mikrotik_ping_percent_packet_loss > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: High packet loss to router
+          description: Packet loss to the router exceeded 20%.
+
+      - alert: MikroTikConntrackNearLimit
+        expr: mikrotik_conntrack_used_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Conntrack table {{ $value | humanize }}% full
+          description: total-entries / max-entries exceeded 80%.
+
+      - alert: MikroTikInterfaceFlapping
+        expr: increase(mikrotik_interface_inventory_link_downs[1h]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Interface {{ $labels.interface }} is flapping
+          description: Interface had more than 5 link-downs in the last hour.
+
+      - alert: MikroTikInterfaceDown
+        expr: mikrotik_interface_inventory_running == 0 and mikrotik_interface_inventory_disabled == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Interface {{ $labels.interface }} is down
+          description: Interface is enabled but not running for 5 minutes.
+
+      - alert: MikroTikDhcpPoolExhausting
+        expr: mikrotik_ip_pool_used_percent > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: DHCP pool {{ $labels.pool }} almost full
+          description: Pool {{ $labels.pool }} used > 90%.
+
+      - alert: MikroTikCertificateExpiringSoon
+        expr: mikrotik_certificate_days_until_expiry < 14 and mikrotik_certificate_days_until_expiry >= 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: Certificate {{ $labels.name }} expires in {{ $value | humanize }}d
+          description: Renew certificate before it expires.
+
+      - alert: MikroTikCertificateExpired
+        expr: mikrotik_certificate_expired == 1
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: Certificate {{ $labels.name }} expired
+          description: Certificate invalid-after date is in the past.
+
+      - alert: MikroTikWireGuardPeerStale
+        expr: mikrotik_wireguard_peer_last_handshake_seconds_ago > 600 and mikrotik_wireguard_peer_disabled == 0
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: WireGuard peer {{ $labels.name }} stale
+          description: No handshake in >10 minutes on {{ $labels.interface }}.
+
+      - alert: MikroTikIPsecPeerDown
+        expr: mikrotik_ipsec_peer_established == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: IPsec peer {{ $labels.remote }} not established
+          description: IPsec state is not established/mature.
